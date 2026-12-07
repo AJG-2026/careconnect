@@ -42,6 +42,12 @@ class Patient(Base):
         Boolean, default=False, nullable=False
     )
 
+    is_active: Mapped[bool] = mapped_column(
+         Boolean,
+         nullable=False,
+         server_default="1"
+     )
+
     user = relationship("User", back_populates="patient")
 
 
