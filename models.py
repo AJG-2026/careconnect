@@ -1,4 +1,4 @@
-from sqlalchemy import Integer, String, ForeignKey, Boolean
+from sqlalchemy import Integer, String, ForeignKey, Boolean, Float, DateTime, Date, Text, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -50,5 +50,100 @@ class Patient(Base):
 
     user = relationship("User", back_populates="patient")
 
+class VitalSignRecord(Base):
+    __tablename__ = "vital_sign_records"
 
+    vital_id: Mapped[int] = mapped_column(Integer, primary_key=True)
 
+    patient_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("patients.patient_id"),
+        nullable=False
+    )
+    vital_type: Mapped[str] = mapped_column(String(30), nullable=False)
+    value: Mapped[float] = mapped_column(Float, nullable=False)
+    unit: Mapped[str] = mapped_column(String(20), nullable=False)
+
+    meal_context: Mapped[str | None] = mapped_column(
+        String(20),
+        nullable=True
+    )
+    recorded_timestamp = mapped_column(
+        DateTime,
+        server_default=func.current_timestamp(),
+        nullable=False
+    )
+    is_active: Mapped[bool] = mapped_column(
+        Boolean,
+        server_default="1",
+        nullable=False
+    )
+class CarePlan(Base):
+    __tablename__ = "care_plans"
+    care_plan_id: Mapped[int] = mapped_column(
+        Integer, primary_key=True
+    )
+    patient_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("patients.patient_id"),
+        nullable=False
+    )
+    version_number: Mapped[int] = mapped_column(
+        Integer, default=1, nullable=False
+    )
+    treatment_goals: Mapped[str] = mapped_column(
+        Text, nullable=False
+    )
+    lifestyle_recommendations: Mapped[str | None] = mapped_column(
+        Text, nullable=True
+    )
+    review_date = mapped_column(Date, nullable=True)
+    created_at = mapped_column(
+        DateTime,
+        server_default=func.current_timestamp(),
+        nullable=False
+    )
+    is_active: Mapped[bool] = mapped_column(
+        Boolean,
+        server_default="1",
+        nullable=False
+    )
+
+class PrescribedMedication(Base):
+    __tablename__ = "prescribed_medications"
+
+    prescription_id: Mapped[int] = mapped_column(
+        Integer, primary_key=True
+    )
+
+    care_plan_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("care_plans.care_plan_id"),
+        nullable=False
+    )
+
+    drug_name: Mapped[str] = mapped_column(
+        String(100), nullable=False
+    )
+
+    dosage: Mapped[str] = mapped_column(
+        String(50), nullable=False
+    )
+
+    frequency: Mapped[str] = mapped_column(
+        String(50), nullable=False
+    )
+
+    route: Mapped[str] = mapped_column(
+        String(50), nullable=False
+    )
+
+    start_date = mapped_column(Date, nullable=False)
+
+    end_date = mapped_column(Date, nullable=True)
+
+    is_active: Mapped[bool] = mapped_column(
+        Boolean,
+        server_default="1",
+        nullable=False
+    )
