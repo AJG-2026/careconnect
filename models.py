@@ -291,3 +291,97 @@ class PrescribedMedication(Base):
     care_plan: Mapped["CarePlan"] = relationship(
         back_populates="prescribed_medications"
     )
+
+# ============================================================
+# MEDICATION DOSE MODEL
+# ============================================================
+
+class MedicationDose(Base):
+    __tablename__ = "medication_doses"
+
+    medication_dose_id: Mapped[int] = mapped_column(
+        Integer, primary_key=True
+    )
+
+    patient_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("patients.patient_id"),
+        nullable=False
+    )
+
+    prescription_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("prescribed_medications.prescription_id"),
+        nullable=False
+    )
+
+    scheduled_time = mapped_column(
+        DateTime,
+        nullable=True
+    )
+
+    recorded_status: Mapped[str] = mapped_column(
+        String(30),
+        nullable=False
+    )
+
+    record_timestamp = mapped_column(
+        DateTime,
+        server_default=func.current_timestamp(),
+        nullable=False
+    )
+
+    patient = relationship("Patient")
+    prescription = relationship("PrescribedMedication")
+
+
+# ============================================================
+# ALERT MODEL
+# ============================================================
+
+class Alert(Base):
+    __tablename__ = "alerts"
+
+    alert_id: Mapped[int] = mapped_column(
+        Integer, primary_key=True
+    )
+
+    patient_id: Mapped[int] = mapped_column(
+        Integer,
+        ForeignKey("patients.patient_id"),
+        nullable=False
+    )
+
+    alert_type: Mapped[str] = mapped_column(
+        String(30),
+        nullable=False
+    )
+
+    trigger_value: Mapped[float] = mapped_column(
+        Float,
+        nullable=False
+    )
+
+    threshold_value: Mapped[float] = mapped_column(
+        Float,
+        nullable=False
+    )
+
+    generated_timestamp = mapped_column(
+        DateTime,
+        server_default=func.current_timestamp(),
+        nullable=False
+    )
+
+    acknowledged: Mapped[bool] = mapped_column(
+        Boolean,
+        server_default="0",
+        nullable=False
+    )
+
+    acknowledged_timestamp = mapped_column(
+        DateTime,
+        nullable=True
+    )
+
+    patient = relationship("Patient")
