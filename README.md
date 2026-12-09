@@ -146,3 +146,22 @@ Planned features include:
 - Provider and care coordinator dashboards
 - Authentication and role-based authorization
 - Additional testing and security improvements
+
+## Provider Dashboard (Sprint 3)
+
+Start FastAPI in one terminal:
+
+python -m uvicorn main:app --reload
+
+Open a second terminal, activate the virtual environment,
+and start the dashboard:
+
+python dashboard.py
+
+Open http://127.0.0.1:8050 in your browser.
+
+Both servers must be running simultaneously.
+The dashboard automatically refreshes every 15 seconds.
+
+The risk scores are illustrative and are not validated
+for clinical decision-making.

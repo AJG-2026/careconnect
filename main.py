@@ -1,5 +1,6 @@
 from fastapi import FastAPI, Depends, HTTPException, Query, Response
 from sqlalchemy import text, select, func
+from risk_engine import calculate_risk
 
 from sqlalchemy.orm import Session
 from datetime import date, datetime, time, timedelta
@@ -613,3 +614,114 @@ def generate_adherence_alert(
         "threshold_percentage": threshold,
         "message": "Low medication adherence alert generated"
     }
+
+@app.get("/patients/{patient_id}/risk")
+def get_patient_risk(
+    patient_id: int,
+    start_date: date,
+    end_date: date,
+    db: Session = Depends(get_db)
+):
+    # Retrieve the patient
+    patient = db.get(Patient, patient_id)
+
+    if patient is None or not patient.is_active:
+        raise HTTPException(
+            status_code=404,
+            detail="Active patient not found"
+        )
+
+    # Calculate medication adherence using our existing endpoint logic
+    adherence_results = calculate_adherence(
+        patient_id=patient_id,
+        start_date=start_date,
+        end_date=end_date,
+        threshold=80.0,
+        db=db
+    )
+
+    # Calculate patient risk
+    risk_results = calculate_risk(
+        has_type_2_diabetes=patient.has_type_2_diabetes,
+        has_hypertension=patient.has_hypertension,
+        adherence_percentage=adherence_results["adherence_percentage"]
+    )
+
+    return {
+        "patient_id": patient.patient_id,
+        "patient_name": f"{patient.first_name} {patient.last_name}",
+        "adherence_percentage": adherence_results["adherence_percentage"],
+        **risk_results
+    }
+@app.get("/provider/cohort")
+def get_provider_cohort(
+    start_date: date,
+    end_date: date,
+    db: Session = Depends(get_db)
+):
+    if start_date > end_date:
+        raise HTTPException(
+            status_code=400,
+            detail="Start date cannot be after end date"
+        )
+
+    # Retrieve all active patients
+    patients = db.scalars(
+        select(Patient).where(Patient.is_active.is_(True))
+    ).all()
+
+    cohort = []
+
+    for patient in patients:
+        # Calculate each patient's risk
+        risk = get_patient_risk(
+            patient_id=patient.patient_id,
+            start_date=start_date,
+            end_date=end_date,
+            db=db
+        )
+
+        # Count unacknowledged alerts
+        alert_count = db.scalar(
+            select(func.count(Alert.alert_id)).where(
+                Alert.patient_id == patient.patient_id,
+                Alert.acknowledged.is_(False)
+            )
+        ) or 0
+
+        risk["active_alert_count"] = alert_count
+        cohort.append(risk)
+
+    return {
+        "patient_count": len(cohort),
+        "patients": cohort
+    }
+@app.get("/provider/alerts")
+def get_provider_alerts(db: Session = Depends(get_db)):
+
+    # Retrieve unacknowledged alerts for active patients
+    alerts = db.scalars(
+        select(Alert)
+        .join(Patient, Alert.patient_id == Patient.patient_id)
+        .where(
+            Alert.acknowledged.is_(False),
+            Patient.is_active.is_(True)
+        )
+        .order_by(Alert.generated_timestamp.desc())
+    ).all()
+
+    return [
+        {
+            "alert_id": alert.alert_id,
+            "patient_id": alert.patient_id,
+            "patient_name": (
+                f"{alert.patient.first_name} "
+                f"{alert.patient.last_name}"
+            ),
+            "alert_type": alert.alert_type,
+            "adherence_percentage": alert.trigger_value,
+            "threshold_percentage": alert.threshold_value,
+            "generated_timestamp": alert.generated_timestamp
+        }
+        for alert in alerts
+    ]
