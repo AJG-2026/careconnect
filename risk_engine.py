@@ -6,7 +6,7 @@ RISK_SETTINGS = {
     "hypertension_points": 1,
     "low_adherence_threshold": 80,
     "low_adherence_points": 2,
-    "moderate_risk_min": 2,
+    "moderate_risk_min": 3,
     "high_risk_min": 4
 }
 
