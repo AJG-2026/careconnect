@@ -17,11 +17,13 @@ This project is being developed as part of CSC 5324 Capstone at Concordia Univer
 - **Alembic:** Database migrations
 - **Pydantic:** API request validation
 - **pytest:** Automated testing
+- **Plotly Dash:** Interactive provider dashboard
+- **Requests:** HTTP communication between provider dashboard & FastAPI
 - **GitHub:** Version control
 
-Plotly Dash is planned for future development of the user-facing dashboards.
-
 ## Current Functionality
+
+### Sprint 1: Database Models and Patient API
 
 The Sprint 1 prototype includes:
 
@@ -31,9 +33,86 @@ The Sprint 1 prototype includes:
 - Soft deletion of patient records using an active-status field.
 - Automated tests for patient CRUD functionality and the core database models.
 
-Care plan management, medication tracking, clinical alerts, and dashboards are planned for subsequent development.
+### Sprint 2: Care Plan Management and Medication Tracking
+
+The following features were added during Sprint 2:
+
+- FastAPI endpoints for creating, retrieving, updating, and deactivating care plans.
+- Care plan versioning with active and inactive status tracking.
+- Medication prescription and medication-dose recording.
+- Medication adherence calculations based on recorded doses.
+- Configurable adherence thresholds for generating alerts.
+- Automated integration tests for care plans, medication adherence, and alerts.
+
+### Sprint 3: Risk Stratification and Provider Dashboard
+
+The following features were added during Sprint 3:
+
+- A rule-based risk stratification engine using chronic conditions and medication adherence.
+- Configurable scoring rules for Low, Moderate, and High risk tiers.
+- FastAPI endpoints for patient risk assessments, provider cohort summaries, and active alerts.
+- An interactive provider dashboard developed using Plotly Dash.
+- Patient cohort overview with medication adherence percentages, risk scores, and risk tiers.
+- Individual patient summaries displaying medication history.
+- Active alerts displayed on the provider dashboard.
+- Automatic dashboard refresh every 15 seconds without manually reloading the webpage.
+- Integration tests verifying data flow between the API, risk engine, and dashboard.
+
+**Note:** Risk scores are illustrative prototype calculations and are not clinically validated.
 
 ## Installation and Setup
+## Configuration
+
+CareConnect is currently configured for local development.
+
+- **Database:** SQLite, initialized using Alembic migrations.
+- **Backend API:** FastAPI runs locally at http://127.0.0.1:8000.
+- **Provider Dashboard:** Plotly Dash runs locally at http://127.0.0.1:8050.
+- **Dashboard API Connection:** The dashboard communicates with FastAPI through local HTTP requests.
+- **Environment Variables:** No additional environment variables are currently required for the local prototype.
+- **Authentication:** User authentication and role-based access control have not yet been implemented.
+
+Both the FastAPI backend and Plotly Dash dashboard must be running simultaneously for the provider dashboard to function correctly.
+
+**Security Note:** This configuration is intended only for development and testing with fictional patient information. It is not appropriate for production deployment or real protected health information (PHI).
+
+## Sample Data Setup
+
+CareConnect uses fictional patient records for development and testing.
+
+After initializing the database and starting FastAPI, sample data can be entered through the interactive API documentation.
+
+### 1. Create a Fictional Patient
+
+1. Open http://127.0.0.1:8000/docs.
+2. Locate the `POST /patients` endpoint.
+3. Click **Try it out**.
+4. Enter fictional patient information using the required fields.
+5. Click **Execute**.
+6. Confirm that the API successfully creates the patient and note the assigned patient ID.
+
+### 2. Add Care Plans and Medication Records
+
+Using the available endpoints in Swagger:
+
+1. Create a care plan for the fictional patient.
+2. Add a prescribed medication associated with the care plan.
+3. Record fictional medication doses with different adherence statuses.
+4. Retrieve the medication history and adherence calculation.
+5. Generate an adherence alert if the recorded adherence falls below the configured threshold.
+
+### 3. Verify the Provider Dashboard
+
+1. Start the FastAPI backend and Plotly Dash dashboard.
+2. Open http://127.0.0.1:8050.
+3. Verify that the fictional patient appears in the patient cohort.
+4. Select the patient to view their summary and medication history.
+5. Check that the risk score and risk tier populate.
+6. Verify that any generated, unacknowledged alerts appear.
+
+The provider dashboard automatically refreshes every 15 seconds.
+
+**Important:** Use only fictional patient information. CareConnect does not currently have the security controls required to protect real patient health information.
 
 ### 1. Clone the Repository
 
@@ -123,7 +202,16 @@ python -m pytest -v
 
 The tests use temporary SQLite databases to avoid modifying the development database.
 
-At the completion of Sprint 1, all seven automated tests passed.
+### Testing Progress
+
+- **Sprint 1:** 7 automated tests passed.
+- **Sprint 2:** 10 automated tests passed.
+- **Sprint 3:** 12 automated tests passed.
+- **Week 13 Testing:** 13 automated tests passed.
+
+The Week 13 testing included an additional unit test for the risk stratification engine, verifying Low, Moderate, and High risk classifications.
+
+The test suite currently contains 13 passing automated tests.
 
 ## Development and Security Notes
 
@@ -137,15 +225,18 @@ The local SQLite database and Python virtual environment are excluded from Git v
 
 ## Future Development
 
-Planned features include:
+The following features and improvements are planned for future development:
 
-- Care plan creation and version management
-- Medication-dose tracking
-- Medication adherence calculations
-- Clinical alerts and risk stratification
-- Provider and care coordinator dashboards
-- Authentication and role-based authorization
-- Additional testing and security improvements
+- **Authentication:** Implement secure user login and authentication.
+- **Role-Based Access Control (RBAC):** Restrict access to patient records and system features based on user roles.
+- **Patient Portal:** Develop a patient-facing graphical interface for viewing care plans, logging vital signs, and recording medication doses.
+- **Risk Stratification Improvements:** Expand risk scoring to incorporate vital sign trends and evaluate scoring rules before any clinical use.
+- **Alert Management:** Improve alert acknowledgment and care coordinator workflows.
+- **Performance Optimization:** Benchmark and improve database queries, API response times, and dashboard performance.
+- **Accessibility:** Evaluate and improve user interfaces against WCAG accessibility standards.
+- **Security Testing:** Validate authentication, authorization, and other safeguards before considering use with real patient information.
+
+CareConnect remains a development prototype and is not suitable for clinical deployment.
 
 ## Provider Dashboard (Sprint 3)
 
