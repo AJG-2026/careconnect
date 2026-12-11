@@ -2,7 +2,7 @@ from fastapi import FastAPI, Depends, HTTPException, Query, Response
 from sqlalchemy import text, select, func
 from risk_engine import calculate_risk
 
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, contains_eager
 from datetime import date, datetime, time, timedelta
 
 from database import engine, get_db
@@ -502,7 +502,7 @@ def calculate_adherence(
 
     # Retrieve medication doses within the date range
     doses = db.scalars(
-        select(MedicationDose)
+        select(MedicationDose.recorded_status)
         .where(
             MedicationDose.patient_id == patient_id,
             dose_time >= datetime.combine(start_date, time.min),
@@ -517,18 +517,18 @@ def calculate_adherence(
     total_doses = len(doses)
 
     taken_doses = sum(
-        1 for dose in doses
-        if dose.recorded_status == "taken"
+        1 for status in doses
+        if status == "taken"
     )
 
     missed_doses = sum(
-        1 for dose in doses
-        if dose.recorded_status == "missed"
+        1 for status in doses
+        if status == "missed"
     )
 
     delayed_doses = sum(
-        1 for dose in doses
-        if dose.recorded_status == "delayed"
+        1 for status in doses
+        if status == "delayed"
     )
 
     # Calculate percentage, avoiding division by zero
@@ -670,6 +670,18 @@ def get_provider_cohort(
         select(Patient).where(Patient.is_active.is_(True))
     ).all()
 
+        # Sprint 4 optimization:
+    # Retrieve alert counts for all patients in one database query
+    alert_counts = dict(
+        db.execute(
+            select(
+                Alert.patient_id,
+                func.count(Alert.alert_id)
+            )
+            .where(Alert.acknowledged.is_(False))
+            .group_by(Alert.patient_id)
+        ).all()
+    )
     cohort = []
 
     for patient in patients:
@@ -681,13 +693,9 @@ def get_provider_cohort(
             db=db
         )
 
-        # Count unacknowledged alerts
-        alert_count = db.scalar(
-            select(func.count(Alert.alert_id)).where(
-                Alert.patient_id == patient.patient_id,
-                Alert.acknowledged.is_(False)
-            )
-        ) or 0
+        # Sprint 4 optimization:
+        # Use the alert counts retrieved in the grouped query
+        alert_count = alert_counts.get(patient.patient_id, 0)
 
         risk["active_alert_count"] = alert_count
         cohort.append(risk)
@@ -703,6 +711,7 @@ def get_provider_alerts(db: Session = Depends(get_db)):
     alerts = db.scalars(
         select(Alert)
         .join(Patient, Alert.patient_id == Patient.patient_id)
+        .options(contains_eager(Alert.patient))
         .where(
             Alert.acknowledged.is_(False),
             Patient.is_active.is_(True)
