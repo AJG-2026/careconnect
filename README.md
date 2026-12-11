@@ -232,7 +232,8 @@ The following features and improvements are planned for future development:
 - **Patient Portal:** Develop a patient-facing graphical interface for viewing care plans, logging vital signs, and recording medication doses.
 - **Risk Stratification Improvements:** Expand risk scoring to incorporate vital sign trends and evaluate scoring rules before any clinical use.
 - **Alert Management:** Improve alert acknowledgment and care coordinator workflows.
-- **Performance Optimization:** Benchmark and improve database queries, API response times, and dashboard performance.
+- **Performance Optimization:**
+Continue benchmarking and optimizing database queries, API response times, and dashboard performance, including load testing with larger patient datasets.
 - **Accessibility:** Evaluate and improve user interfaces against WCAG accessibility standards.
 - **Security Testing:** Validate authentication, authorization, and other safeguards before considering use with real patient information.
 
